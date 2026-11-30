@@ -288,7 +288,9 @@ def signature_cross_compartment_correlation(genes_a, compartment_a, genes_b, com
                      labels={"score_a": f"{compartment_a} Signature Score",
                              "score_b": f"{compartment_b} Signature Score",
                              color_col: color_by},
-                     title=f"{method} R = {r:.3f}, p = {p_value:.2e}, n = {len(plot_df)}")
+                     title=f"{method} R = {r:.3f}, p = {p_value:.2e}, n = {len(plot_df)}",
+                     # One least-squares line through all samples, not one per color group
+                     trendline="ols", trendline_scope="overall", trendline_color_override="black")
 
     fig.update_traces(marker=dict(size=10))
     fig.update_layout(template="simple_white", autosize=True, height=650)
