@@ -912,7 +912,14 @@ app_ui = ui.page_navbar(
                     bg=panel_color
                 ),
                 ui.card(ui.card_body(output_widget("sig_cross_comp_corr")),full_screen=True),
-                ui.card(ui.output_data_frame("sig_cross_comp_corr_table"),full_screen=True),
+                ui.card(ui.card_header("Signature Score Correlation"),
+                        ui.output_data_frame("sig_cross_comp_corr_score_table")),
+                ui.card(ui.card_header("Gene Correlations"),
+                        ui.output_data_frame("sig_cross_comp_corr_gene_table"),
+                        full_screen=True),
+                ui.card(ui.card_header("Sample Signature Scores"),
+                        ui.output_data_frame("sig_cross_comp_corr_sample_table"),
+                        full_screen=True),
                 bg=panel_color
             ),
             methods_card(
@@ -1339,7 +1346,7 @@ def server(input, output, session):
     ##### CROSS-COMPARTMENT SIGNATURE CORRELATION
 
     # Correlates a gene-signature score in compartment A with a gene-signature score in compartment B.
-    # Returns the scatter plot and the correlation table.
+    # Returns the scatter plot, the signature score table, the gene table and the sample table.
     @reactive.calc
     @reactive.event(input.sig_corr_run)
     def sig_cross_comp_corr_reactive():
@@ -1361,8 +1368,16 @@ def server(input, output, session):
         return sig_cross_comp_corr_reactive()[0]
 
     @render.data_frame
-    def sig_cross_comp_corr_table():
+    def sig_cross_comp_corr_score_table():
         return sig_cross_comp_corr_reactive()[1]
+
+    @render.data_frame
+    def sig_cross_comp_corr_gene_table():
+        return sig_cross_comp_corr_reactive()[2]
+
+    @render.data_frame
+    def sig_cross_comp_corr_sample_table():
+        return sig_cross_comp_corr_reactive()[3]
 
 
     ##### PANCAN GENE-SIGNATURE OVERLAY

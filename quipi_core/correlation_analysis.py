@@ -229,6 +229,18 @@ def cross_compartment_correlation_table(genes, compartment1, compartment2, range
 
 
 
+# Table of correlations for (name A, column A, name B, column B) pairs, where the columns are
+# looked up in scores_a and scores_b. label names what is being compared, e.g. "Gene" or "Score".
+def correlation_table(pairs, scores_a, scores_b, compartment_a, compartment_b, method, label):
+    rows = []
+    for name_a, col_a, name_b, col_b in pairs:
+        r, p_value = correlate(scores_a[col_a], scores_b[col_b], method)
+        rows.append([name_a, compartment_a, name_b, compartment_b, round(r, 3), p_value])
+
+    return pd.DataFrame(rows, columns=[label + "1", "Compartment1", label + "2", "Compartment2",
+                                       method + " R", "P-Value"])
+
+
 # Correlates two values with the chosen method, returning (R, p-value)
 def correlate(x, y, method):
     if method == "Spearman":
@@ -241,7 +253,8 @@ def correlate(x, y, method):
 # Samples are first limited to the chosen indications, archetypes and tissues (sample_type_cat
 # values, e.g. "T", "N"). Signature scores are then a per-gene Z-Score within the compartment,
 # averaged per sample.
-# Returns a scatter plot of the two scores and a table of the signature and per-gene correlations.
+# Returns a scatter plot of the two scores, a table of the signature score correlation and
+# a table correlating every gene in A with every gene in B, and a table of each sample's two scores.
 def signature_cross_compartment_correlation(genes_a, compartment_a, genes_b, compartment_b, method, color_by,
                                             indications, archetypes, tissues):
 
@@ -260,18 +273,12 @@ def signature_cross_compartment_correlation(genes_a, compartment_a, genes_b, com
         raise ValueError(f"Only {len(shared_samples)} samples match the selected filters in both compartments; "
                          "at least 3 are needed to calculate a correlation.")
 
-    # Table: the signature correlation first, then every gene in A against every gene in B
-    pairs = [("Signature A", "factor_score", "Signature B", "factor_score")]
-    pairs += [(gene_a, gene_a, gene_b, gene_b) for gene_a in genes_a for gene_b in genes_b]
-
-    rows = []
-    for name_a, col_a, name_b, col_b in pairs:
-        r, p_value = correlate(scores_a[col_a], scores_b[col_b], method)
-        rows.append([name_a, compartment_a, name_b, compartment_b, round(r, 3), p_value])
-
-    table = pd.DataFrame(rows, columns=["Feature1", "Compartment1", "Feature2", "Compartment2",
-                                        method + " R", "P-Value"])
-    r, p_value = rows[0][4], rows[0][5]
+    # Signature score vs signature score, and every gene in A vs every gene in B
+    score_pairs = [("Signature A", "factor_score", "Signature B", "factor_score")]
+    gene_pairs = [(gene_a, gene_a, gene_b, gene_b) for gene_a in genes_a for gene_b in genes_b]
+    score_table = correlation_table(score_pairs, scores_a, scores_b, compartment_a, compartment_b, method, "Score")
+    gene_table = correlation_table(gene_pairs, scores_a, scores_b, compartment_a, compartment_b, method, "Gene")
+    r, p_value = score_table.loc[0, method + " R"], score_table.loc[0, "P-Value"]
 
     # Scatter plot of the two signature scores
     plot_df = scores_a[["indication", "archetype"]].copy()
@@ -303,4 +310,10 @@ def signature_cross_compartment_correlation(genes_a, compartment_a, genes_b, com
     fig.update_xaxes(range=axis_range, constrain="domain")
     fig.update_yaxes(range=axis_range, scaleanchor="x", scaleratio=1, constrain="domain")
 
-    return fig, table
+    # Each sample's two signature scores (the points in the scatter plot)
+    sample_table = plot_df.rename(columns={"sample_name": "Sample", "indication": "Indication",
+                                           "archetype": "Archetype",
+                                           "score_a": f"Signature A Score ({compartment_a})",
+                                           "score_b": f"Signature B Score ({compartment_b})"}).round(3)
+
+    return fig, score_table, gene_table, sample_table
