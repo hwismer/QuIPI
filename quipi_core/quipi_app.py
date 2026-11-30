@@ -919,6 +919,8 @@ app_ui = ui.page_navbar(
                         full_screen=True),
                 ui.card(ui.card_header("Sample Signature Scores"),
                         ui.output_data_frame("sig_cross_comp_corr_sample_table"),
+                        ui.card_footer(ui.download_button("download_sig_corr_sample_scores", "Download CSV",
+                                                          icon=icon_svg("download"))),
                         full_screen=True),
                 bg=panel_color
             ),
@@ -1378,6 +1380,10 @@ def server(input, output, session):
     @render.data_frame
     def sig_cross_comp_corr_sample_table():
         return sig_cross_comp_corr_reactive()[3]
+
+    @render.download_button(filename="Sample_Signature_Scores.csv")
+    def download_sig_corr_sample_scores():
+        yield sig_cross_comp_corr_reactive()[3].to_csv(index=False)
 
 
     ##### PANCAN GENE-SIGNATURE OVERLAY
